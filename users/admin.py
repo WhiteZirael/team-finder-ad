@@ -14,11 +14,22 @@ class UserAdmin(DjangoUserAdmin):
     filter_horizontal = ("groups", "user_permissions", "favorites")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Профиль", {"fields": ("name", "surname", "avatar", "about", "phone", "github_url")}),
+        (
+            "Профиль",
+            {"fields": ("name", "surname", "avatar", "about", "phone", "github_url")},
+        ),
         ("Избранное", {"fields": ("favorites",)}),
         (
             "Права",
-            {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},
+            {
+                "fields": (
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                )
+            },
         ),
         ("Даты", {"fields": ("last_login", "date_joined")}),
     )

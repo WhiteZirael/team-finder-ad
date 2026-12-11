@@ -58,10 +58,14 @@ class LoginForm(forms.Form):
         password = cleaned.get("password")
         if email and password:
             self.user = authenticate(
-                self.request, email=User.objects.normalize_email(email), password=password
+                self.request,
+                email=User.objects.normalize_email(email),
+                password=password,
             )
             if self.user is None:
-                raise forms.ValidationError("Неверный email или пароль.", code="invalid_login")
+                raise forms.ValidationError(
+                    "Неверный email или пароль.", code="invalid_login"
+                )
         return cleaned
 
     def get_user(self):

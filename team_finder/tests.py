@@ -31,7 +31,11 @@ class TeamFinderTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.owner = User.objects.create_user(
-            "owner@example.test", PASSWORD, name="Илья", surname="Орлов", phone="89991234567"
+            "owner@example.test",
+            PASSWORD,
+            name="Илья",
+            surname="Орлов",
+            phone="89991234567",
         )
         cls.member = User.objects.create_user(
             "member@example.test", PASSWORD, name="Лида", surname="Попова"
@@ -48,7 +52,9 @@ class TeamFinderTests(TestCase):
             name="Инструменты дизайнера", owner=cls.owner
         )
         cls.second_project.participants.add(cls.owner)
-        cls.member_project = Project.objects.create(name="Карты команд", owner=cls.member)
+        cls.member_project = Project.objects.create(
+            name="Карты команд", owner=cls.member
+        )
         cls.member_project.participants.add(cls.member)
 
     def test_public_pages_and_missing_details(self):
@@ -65,12 +71,16 @@ class TeamFinderTests(TestCase):
                 response = self.client.get(reverse(name, args=args))
                 self.assertEqual(response.status_code, 200)
                 self.assertTemplateUsed(response, template)
-        self.assertEqual(self.client.get(reverse("users:detail", args=[99999])).status_code, 404)
+        self.assertEqual(
+            self.client.get(reverse("users:detail", args=[99999])).status_code, 404
+        )
         self.assertEqual(
             self.client.get(reverse("projects:detail", args=[99999])).status_code, 404
         )
         self.assertRedirects(
-            self.client.get("/projects/list?page=1"), "/projects/list/?page=1", status_code=301
+            self.client.get("/projects/list?page=1"),
+            "/projects/list/?page=1",
+            status_code=301,
         )
 
     def test_lists_order_newest_first_and_paginate(self):
@@ -84,7 +94,9 @@ class TeamFinderTests(TestCase):
         for route, model in (("projects:list", Project), ("users:list", User)):
             with self.subTest(route=route):
                 page_1 = self.client.get(reverse(route)).context["page_obj"]
-                page_2 = self.client.get(reverse(route), {"page": 2}).context["page_obj"]
+                page_2 = self.client.get(reverse(route), {"page": 2}).context[
+                    "page_obj"
+                ]
                 expected = list(model.objects.values_list("pk", flat=True))
                 self.assertEqual(len(page_1.object_list), 12)
                 self.assertEqual([item.pk for item in page_1], expected[:12])
@@ -121,22 +133,34 @@ class TeamFinderTests(TestCase):
 
     def test_login_invalid_valid_and_logout(self):
         route = reverse("users:login")
-        response = self.client.post(route, {"email": self.owner.email, "password": "wrong"})
+        response = self.client.post(
+            route, {"email": self.owner.email, "password": "wrong"}
+        )
         self.assertContains(response, "Неверный email или пароль")
-        response = self.client.post(route, {
-            "email": self.owner.email.upper(), "password": PASSWORD,
-        })
+        response = self.client.post(
+            route,
+            {
+                "email": self.owner.email.upper(),
+                "password": PASSWORD,
+            },
+        )
         self.assertRedirects(response, reverse("projects:list"))
         self.assertEqual(self.client.session[SESSION_KEY], str(self.owner.pk))
-        self.assertRedirects(self.client.get(reverse("users:logout")), reverse("projects:list"))
+        self.assertRedirects(
+            self.client.get(reverse("users:logout")), reverse("projects:list")
+        )
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_blocked_account_cannot_log_in(self):
         self.owner.is_active = False
         self.owner.save(update_fields=["is_active"])
-        response = self.client.post(reverse("users:login"), {
-            "email": self.owner.email, "password": PASSWORD,
-        })
+        response = self.client.post(
+            reverse("users:login"),
+            {
+                "email": self.owner.email,
+                "password": PASSWORD,
+            },
+        )
         self.assertContains(response, "Неверный email или пароль")
         self.assertNotIn(SESSION_KEY, self.client.session)
 
@@ -172,7 +196,9 @@ class TeamFinderTests(TestCase):
 
         buffer = BytesIO()
         Image.new("RGB", (16, 16), "red").save(buffer, format="PNG")
-        avatar = SimpleUploadedFile("profile.png", buffer.getvalue(), content_type="image/png")
+        avatar = SimpleUploadedFile(
+            "profile.png", buffer.getvalue(), content_type="image/png"
+        )
         data = {
             "name": "Илья",
             "surname": "Петров",
@@ -197,12 +223,23 @@ class TeamFinderTests(TestCase):
         route = reverse("users:edit_profile")
         for field, invalid_values in (
             ("phone", ("", "123", "+7-999-123-45-67", "+79991234567")),
-            ("github_url", ("not-a-url", "https://github.com.example.test/",
-                            "https://github.com@example.test/", "ftp://github.com/owner")),
+            (
+                "github_url",
+                (
+                    "not-a-url",
+                    "https://github.com.example.test/",
+                    "https://github.com@example.test/",
+                    "ftp://github.com/owner",
+                ),
+            ),
         ):
             for value in invalid_values:
                 with self.subTest(field=field, value=value):
-                    data = {"name": "Лида", "surname": "Попова", "phone": "+79998887766"}
+                    data = {
+                        "name": "Лида",
+                        "surname": "Попова",
+                        "phone": "+79998887766",
+                    }
                     data[field] = value
                     response = self.client.post(route, data)
                     self.assertIn(field, response.context["form"].errors)
@@ -225,9 +262,9 @@ class TeamFinderTests(TestCase):
         response = self.client.post(route, data)
         self.assertIn("new_password2", response.context["form"].errors)
         data["new_password2"] = data["new_password1"]
-        self.assertRedirects(self.client.post(route, data), reverse(
-            "users:detail", args=[self.owner.pk]
-        ))
+        self.assertRedirects(
+            self.client.post(route, data), reverse("users:detail", args=[self.owner.pk])
+        )
         self.owner.refresh_from_db()
         self.assertTrue(self.owner.check_password(data["new_password1"]))
         self.assertEqual(self.client.session[SESSION_KEY], str(self.owner.pk))
@@ -240,7 +277,9 @@ class TeamFinderTests(TestCase):
         self.assertIn("name", self.client.post(create_url, data).context["form"].errors)
         data["name"] = "Новый проект"
         data["github_url"] = "https://example.test/repo"
-        self.assertIn("github_url", self.client.post(create_url, data).context["form"].errors)
+        self.assertIn(
+            "github_url", self.client.post(create_url, data).context["form"].errors
+        )
         data["github_url"] = "https://github.com/WhiteZirael"
         self.assertEqual(self.client.post(create_url, data).status_code, 302)
         project = Project.objects.get(name=data["name"])
@@ -254,7 +293,9 @@ class TeamFinderTests(TestCase):
         data["status"] = "unexpected"
         self.assertIn("status", self.client.post(edit_url, data).context["form"].errors)
         data.update(name="Обновлённый проект", status="closed")
-        self.assertRedirects(self.client.post(edit_url, data), project.get_absolute_url())
+        self.assertRedirects(
+            self.client.post(edit_url, data), project.get_absolute_url()
+        )
         project.refresh_from_db()
         self.assertEqual(project.name, data["name"])
         self.assertEqual(project.status, Project.Status.CLOSED)
@@ -319,7 +360,9 @@ class TeamFinderTests(TestCase):
         self.assertIsNone(response.context["active_filter"])
         self.assertEqual(len(response.context["page_obj"]), 4)
         self.client.force_login(self.owner)
-        self.assertIsNone(self.client.get(url, {"filter": "unknown"}).context["active_filter"])
+        self.assertIsNone(
+            self.client.get(url, {"filter": "unknown"}).context["active_filter"]
+        )
         for index in range(13):
             user = User.objects.create_user(
                 f"fan{index}@example.test", PASSWORD, name="Участник", surname="Команды"
@@ -333,7 +376,9 @@ class TeamFinderTests(TestCase):
 
     def ajax(self, action, project=None, client=None, **headers):
         url = reverse(f"projects:{action}", args=[(project or self.project).pk])
-        return (client or self.client).post(url, {}, content_type="application/json", **headers)
+        return (client or self.client).post(
+            url, {}, content_type="application/json", **headers
+        )
 
     def test_ajax_favorite_add_remove_and_isolation(self):
         self.client.force_login(self.member)
@@ -341,7 +386,9 @@ class TeamFinderTests(TestCase):
             response = self.ajax("toggle_favorite")
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json(), {"status": "ok", "favorited": state})
-            self.assertEqual(self.member.favorites.filter(pk=self.project.pk).exists(), state)
+            self.assertEqual(
+                self.member.favorites.filter(pk=self.project.pk).exists(), state
+            )
             self.assertFalse(self.owner.favorites.exists())
 
     def test_ajax_participation_add_remove_even_when_closed(self):
@@ -352,7 +399,9 @@ class TeamFinderTests(TestCase):
             response = self.ajax("toggle_participate")
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.json(), {"status": "ok", "participant": state})
-            self.assertEqual(self.project.participants.filter(pk=self.member.pk).exists(), state)
+            self.assertEqual(
+                self.project.participants.filter(pk=self.member.pk).exists(), state
+            )
         self.client.force_login(self.owner)
         self.assertEqual(self.ajax("toggle_participate").status_code, 403)
         self.assertIn(self.owner, self.project.participants.all())
@@ -369,8 +418,10 @@ class TeamFinderTests(TestCase):
         self.assertEqual(response.json(), {"status": "ok", "project_status": "closed"})
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, Project.Status.CLOSED)
-        self.assertNotContains(self.client.get(self.project.get_absolute_url()),
-                               'id="complete-project-btn"')
+        self.assertNotContains(
+            self.client.get(self.project.get_absolute_url()),
+            'id="complete-project-btn"',
+        )
         self.assertEqual(self.ajax("complete").status_code, 409)
 
     def test_ajax_requires_post_authentication_and_existing_project(self):
@@ -408,22 +459,35 @@ class TeamFinderTests(TestCase):
             ("admin:users_user_add", []),
         ):
             with self.subTest(name=name):
-                self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 200)
-        response = self.client.post(reverse("admin:users_user_add"), {
-            "name": "Алексей", "surname": "Петров", "email": "admin-created@example.test",
-            "usable_password": "true", "password1": PASSWORD, "password2": PASSWORD,
-        })
+                self.assertEqual(
+                    self.client.get(reverse(name, args=args)).status_code, 200
+                )
+        response = self.client.post(
+            reverse("admin:users_user_add"),
+            {
+                "name": "Алексей",
+                "surname": "Петров",
+                "email": "admin-created@example.test",
+                "usable_password": "true",
+                "password1": PASSWORD,
+                "password2": PASSWORD,
+            },
+        )
         self.assertEqual(response.status_code, 302)
         self.assertTrue(User.objects.get(email="admin-created@example.test").avatar)
 
-    @override_settings(DEMO_ADMIN_EMAIL="demo-admin@example.test", DEMO_ADMIN_PASSWORD=PASSWORD)
+    @override_settings(
+        DEMO_ADMIN_EMAIL="demo-admin@example.test", DEMO_ADMIN_PASSWORD=PASSWORD
+    )
     def test_seed_demo_is_repeatable_and_populates_filters(self):
         for _ in range(2):
             call_command("seed_demo", stdout=StringIO())
         maria = User.objects.get(email="maria@yandex.ru")
         self.assertTrue(maria.check_password("password"))
-        self.assertEqual(list(maria.favorites.values_list("name", flat=True)),
-                         ["Jade Falcon Tactical Hub"])
+        self.assertEqual(
+            list(maria.favorites.values_list("name", flat=True)),
+            ["Jade Falcon Tactical Hub"],
+        )
         self.assertEqual(Project.objects.filter(owner=maria).count(), 1)
         self.assertEqual(Project.objects.filter(name="Ironhold MechLab").count(), 1)
         admin = User.objects.get(email="demo-admin@example.test")

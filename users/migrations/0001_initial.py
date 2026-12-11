@@ -16,13 +16,18 @@ class Migration(migrations.Migration):
                 (
                     "id",
                     models.BigAutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
                     ),
                 ),
                 ("password", models.CharField(max_length=128, verbose_name="password")),
                 (
                     "last_login",
-                    models.DateTimeField(blank=True, null=True, verbose_name="last login"),
+                    models.DateTimeField(
+                        blank=True, null=True, verbose_name="last login"
+                    ),
                 ),
                 (
                     "is_superuser",
@@ -35,14 +40,24 @@ class Migration(migrations.Migration):
                         verbose_name="superuser status",
                     ),
                 ),
-                ("email", models.EmailField(max_length=254, unique=True, verbose_name="Email")),
+                (
+                    "email",
+                    models.EmailField(
+                        max_length=254, unique=True, verbose_name="Email"
+                    ),
+                ),
                 ("name", models.CharField(max_length=124, verbose_name="Имя")),
                 ("surname", models.CharField(max_length=124, verbose_name="Фамилия")),
                 (
                     "avatar",
-                    models.ImageField(blank=True, upload_to="avatars/", verbose_name="Аватар"),
+                    models.ImageField(
+                        blank=True, upload_to="avatars/", verbose_name="Аватар"
+                    ),
                 ),
-                ("phone", models.CharField(blank=True, max_length=12, verbose_name="Телефон")),
+                (
+                    "phone",
+                    models.CharField(blank=True, max_length=12, verbose_name="Телефон"),
+                ),
                 (
                     "github_url",
                     models.URLField(
@@ -51,12 +66,23 @@ class Migration(migrations.Migration):
                         verbose_name="GitHub",
                     ),
                 ),
-                ("about", models.TextField(blank=True, max_length=256, verbose_name="О себе")),
-                ("is_active", models.BooleanField(default=True, verbose_name="Активен")),
-                ("is_staff", models.BooleanField(default=False, verbose_name="Доступ в админку")),
+                (
+                    "about",
+                    models.TextField(blank=True, max_length=256, verbose_name="О себе"),
+                ),
+                (
+                    "is_active",
+                    models.BooleanField(default=True, verbose_name="Активен"),
+                ),
+                (
+                    "is_staff",
+                    models.BooleanField(default=False, verbose_name="Доступ в админку"),
+                ),
                 (
                     "date_joined",
-                    models.DateTimeField(auto_now_add=True, verbose_name="Дата регистрации"),
+                    models.DateTimeField(
+                        auto_now_add=True, verbose_name="Дата регистрации"
+                    ),
                 ),
                 (
                     "groups",

@@ -17,14 +17,25 @@ class Migration(migrations.Migration):
                 (
                     "id",
                     models.BigAutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
                     ),
                 ),
-                ("name", models.CharField(max_length=200, verbose_name="Название проекта")),
-                ("description", models.TextField(blank=True, verbose_name="Описание проекта")),
+                (
+                    "name",
+                    models.CharField(max_length=200, verbose_name="Название проекта"),
+                ),
+                (
+                    "description",
+                    models.TextField(blank=True, verbose_name="Описание проекта"),
+                ),
                 (
                     "created_at",
-                    models.DateTimeField(auto_now_add=True, verbose_name="Дата публикации"),
+                    models.DateTimeField(
+                        auto_now_add=True, verbose_name="Дата публикации"
+                    ),
                 ),
                 (
                     "github_url",

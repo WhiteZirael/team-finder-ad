@@ -57,12 +57,16 @@ def user_list(request):
         active_filter = None
 
     page_obj = Paginator(participants, 12).get_page(request.GET.get("page"))
-    return render(request, "users/participants.html", {
-        "participants": participants,
-        "active_filter": active_filter,
-        "query_prefix": f"filter={active_filter}&" if active_filter else "",
-        "page_obj": page_obj,
-    })
+    return render(
+        request,
+        "users/participants.html",
+        {
+            "participants": participants,
+            "active_filter": active_filter,
+            "query_prefix": f"filter={active_filter}&" if active_filter else "",
+            "page_obj": page_obj,
+        },
+    )
 
 
 @require_safe

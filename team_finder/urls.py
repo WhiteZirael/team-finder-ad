@@ -8,7 +8,11 @@ admin.site.site_header = "Администрирование TeamFinder"
 admin.site.site_title = "TeamFinder"
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="projects:list", query_string=True), name="home"),
+    path(
+        "",
+        RedirectView.as_view(pattern_name="projects:list", query_string=True),
+        name="home",
+    ),
     path("admin/", admin.site.urls),
     path("users/", include("users.urls")),
     path("projects/", include("projects.urls")),

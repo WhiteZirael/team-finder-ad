@@ -11,7 +11,9 @@ def peregrine_github_validator(value):
     validate_web_url(value)
     url = urlsplit(value)
     if url.hostname != "github.com" or url.username is not None:
-        raise ValidationError("Укажите ссылку на github.com.", code="invalid_github_url")
+        raise ValidationError(
+            "Укажите ссылку на github.com.", code="invalid_github_url"
+        )
 
 
 def normalize_phone(value):

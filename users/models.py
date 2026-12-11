@@ -38,13 +38,18 @@ class User(AbstractBaseUser, PermissionsMixin):
     surname = models.CharField("Фамилия", max_length=124)
     avatar = models.ImageField("Аватар", upload_to="avatars/", blank=True)
     phone = models.CharField("Телефон", max_length=12, blank=True)
-    github_url = models.URLField("GitHub", blank=True, validators=[peregrine_github_validator])
+    github_url = models.URLField(
+        "GitHub", blank=True, validators=[peregrine_github_validator]
+    )
     about = models.TextField("О себе", max_length=256, blank=True)
     is_active = models.BooleanField("Активен", default=True)
     is_staff = models.BooleanField("Доступ в админку", default=False)
     date_joined = models.DateTimeField("Дата регистрации", auto_now_add=True)
     favorites = models.ManyToManyField(
-        "projects.Project", related_name="interested_users", blank=True, verbose_name="Избранное"
+        "projects.Project",
+        related_name="interested_users",
+        blank=True,
+        verbose_name="Избранное",
     )
 
     objects = UserManager()
