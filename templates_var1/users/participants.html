@@ -9,6 +9,7 @@
 {% endblock %}
 
 {% block content %}
+{% url 'users:list' as users_url %}
 <div class="project-container">
     <div class="project-header">
         <div>
@@ -38,7 +39,7 @@
                     Участники моих проектов
                 </a>
                 {% if active_filter %}
-                <a href="/users/list" class="filter-reset">Сбросить</a>
+                <a href="{{ users_url }}" class="filter-reset">Сбросить</a>
                 {% endif %}
             </div>
         </div>
@@ -60,7 +61,7 @@
                 <p class="participant-role">{{ participant.about|truncatechars:80 }}</p>
             </div>
             <div class="participant-card-footer">
-                <a href="/users/{{ participant.id }}" class="white-button">
+                <a href="{% url 'users:detail' participant.id %}" class="white-button">
                     {% include 'includes/svg/eye.html' %} Посмотреть контакты
                 </a>
             </div>
@@ -85,7 +86,11 @@
     </div>
     {% endif %}
     {% else %}
-    {% include 'includes/empty-project-card.html' with empty_title="Пока нет участников" empty_message="Попробуйте сбросить фильтр" button_link="/users/list" button_text="Сбросить" %}
+    {% if active_filter %}
+        {% include 'includes/empty-project-card.html' with empty_title="Пока нет участников" empty_message="Попробуйте сбросить фильтр" button_link=users_url button_text="Сбросить" %}
+    {% else %}
+        {% include 'includes/empty-project-card.html' with empty_title="Пока нет участников" %}
+    {% endif %}
     {% endif %}
 </div>
 {% endblock %}
