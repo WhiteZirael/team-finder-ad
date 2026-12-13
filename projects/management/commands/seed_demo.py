@@ -9,6 +9,8 @@ from django.db import transaction
 from projects.models import Project
 from users.models import User
 
+DEMO_PASSWORD_BYTES = 24
+
 
 class Command(BaseCommand):
     help = "Заполняет базу демонстрационными пользователями и проектами TeamFinder."
@@ -101,7 +103,7 @@ class Command(BaseCommand):
             return user
         return User.objects.create_user(
             email,
-            password or token_urlsafe(24),
+            password or token_urlsafe(DEMO_PASSWORD_BYTES),
             name=name,
             surname=surname,
             about=about,

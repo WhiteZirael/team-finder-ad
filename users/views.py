@@ -1,11 +1,12 @@
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, PasswordChangeView
-from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_safe
+
+from team_finder.utils import paginate
 
 from .forms import LoginForm, ProfileForm, RegistrationForm
 from .models import User
@@ -56,7 +57,7 @@ def user_list(request):
     else:
         active_filter = None
 
-    page_obj = Paginator(participants, 12).get_page(request.GET.get("page"))
+    page_obj = paginate(request, participants)
     return render(
         request,
         "users/participants.html",

@@ -1,7 +1,7 @@
 from functools import wraps
+from http import HTTPStatus
 
 from django.contrib.auth.decorators import login_required
-from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,6 +12,8 @@ from django.views.decorators.http import (
     require_http_methods,
     require_safe,
 )
+
+from team_finder.utils import paginate
 
 from .forms import ProjectForm
 from .models import Project
@@ -31,7 +33,7 @@ def favorite_ids(user, projects):
 @ensure_csrf_cookie
 def project_list(request):
     projects = projects_with_cards()
-    page_obj = Paginator(projects, 12).get_page(request.GET.get("page"))
+    page_obj = paginate(request, projects)
     project_ids = [project.pk for project in page_obj]
     return render(
         request,
@@ -115,13 +117,14 @@ def project_action(view):
                     "message": "Войдите в аккаунт, чтобы продолжить.",
                     "login_url": reverse("users:login"),
                 },
-                status=401,
+                status=HTTPStatus.UNAUTHORIZED,
             )
         with transaction.atomic():
             project = Project.objects.select_for_update().filter(pk=pk).first()
             if project is None:
                 return JsonResponse(
-                    {"status": "error", "message": "Проект не найден."}, status=404
+                    {"status": "error", "message": "Проект не найден."},
+                    status=HTTPStatus.NOT_FOUND,
                 )
             return view(request, project)
 
@@ -144,7 +147,7 @@ def toggle_participate(request, project):
     if project.owner_id == request.user.pk:
         return JsonResponse(
             {"status": "error", "message": "Автор всегда входит в состав проекта."},
-            status=403,
+            status=HTTPStatus.FORBIDDEN,
         )
     already_participating = project.participants.filter(pk=request.user.pk).exists()
     if already_participating:
@@ -159,11 +162,12 @@ def complete(request, project):
     if project.owner_id != request.user.pk:
         return JsonResponse(
             {"status": "error", "message": "Завершить проект может только автор."},
-            status=403,
+            status=HTTPStatus.FORBIDDEN,
         )
     if project.status != Project.Status.OPEN:
         return JsonResponse(
-            {"status": "error", "message": "Проект уже завершён."}, status=409
+            {"status": "error", "message": "Проект уже завершён."},
+            status=HTTPStatus.CONFLICT,
         )
     project.status = Project.Status.CLOSED
     project.save(update_fields=["status"])

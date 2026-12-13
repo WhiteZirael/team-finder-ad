@@ -58,6 +58,7 @@ TEMPLATES = [
     },
 ]
 
+DEFAULT_POSTGRES_PORT = 5432
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -65,7 +66,7 @@ DATABASES = {
         "USER": config("POSTGRES_USER"),
         "PASSWORD": config("POSTGRES_PASSWORD"),
         "HOST": config("POSTGRES_HOST", default="127.0.0.1"),
-        "PORT": config("POSTGRES_PORT", default=5432, cast=int),
+        "PORT": config("POSTGRES_PORT", default=DEFAULT_POSTGRES_PORT, cast=int),
     }
 }
 

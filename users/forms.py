@@ -2,8 +2,10 @@ from django import forms
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 
-from .models import User
+from .models import MAX_PHONE_LENGTH, User
 from .validators import normalize_phone
+
+ABOUT_TEXTAREA_ROWS = 3
 
 
 class RegistrationForm(forms.ModelForm):
@@ -75,7 +77,7 @@ class LoginForm(forms.Form):
 class ProfileForm(forms.ModelForm):
     phone = forms.CharField(
         label="Телефон",
-        max_length=12,
+        max_length=MAX_PHONE_LENGTH,
         widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel"}),
     )
 
@@ -84,7 +86,7 @@ class ProfileForm(forms.ModelForm):
         fields = ("name", "surname", "avatar", "about", "phone", "github_url")
         widgets = {
             "avatar": forms.FileInput(attrs={"accept": "image/*"}),
-            "about": forms.Textarea(attrs={"rows": 3}),
+            "about": forms.Textarea(attrs={"rows": ABOUT_TEXTAREA_ROWS}),
         }
 
     def clean_phone(self):

@@ -2,7 +2,10 @@ from django.conf import settings
 from django.db import models
 from django.urls import reverse
 
-from users.validators import peregrine_github_validator
+from users.validators import MAX_GITHUB_URL_LENGTH, peregrine_github_validator
+
+MAX_PROJECT_TITLE_LENGTH = 200
+MAX_STATUS_LENGTH = 6
 
 
 class Project(models.Model):
@@ -10,7 +13,7 @@ class Project(models.Model):
         OPEN = "open", "Открыт"
         CLOSED = "closed", "Закрыт"
 
-    name = models.CharField("Название проекта", max_length=200)
+    name = models.CharField("Название проекта", max_length=MAX_PROJECT_TITLE_LENGTH)
     description = models.TextField("Описание проекта", blank=True)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -20,11 +23,12 @@ class Project(models.Model):
     created_at = models.DateTimeField("Дата публикации", auto_now_add=True)
     github_url = models.URLField(
         "Ссылка на репозиторий GitHub",
+        max_length=MAX_GITHUB_URL_LENGTH,
         blank=True,
         validators=[peregrine_github_validator],
     )
     status = models.CharField(
-        "Статус", max_length=6, choices=Status, default=Status.OPEN
+        "Статус", max_length=MAX_STATUS_LENGTH, choices=Status, default=Status.OPEN
     )
     participants = models.ManyToManyField(
         settings.AUTH_USER_MODEL,

@@ -1,3 +1,4 @@
+from http import HTTPStatus
 from io import BytesIO, StringIO
 from tempfile import TemporaryDirectory
 
@@ -9,10 +10,13 @@ from django.urls import reverse
 from PIL import Image
 
 from projects.models import Project
-from users.avatars import TimberWolfAvatarGenerator
+from team_finder.utils import ITEMS_PER_PAGE
+from users.avatars import DEFAULT_AVATAR_SIZE, TimberWolfAvatarGenerator
 from users.models import User
 
 PASSWORD = "Harbor-studio-573"
+MISSING_PK = 99999
+UPLOAD_IMAGE_SIZE = (16, 16)
 
 
 class TeamFinderTests(TestCase):
@@ -69,27 +73,30 @@ class TeamFinderTests(TestCase):
         ):
             with self.subTest(name=name):
                 response = self.client.get(reverse(name, args=args))
-                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.status_code, HTTPStatus.OK)
                 self.assertTemplateUsed(response, template)
         self.assertEqual(
-            self.client.get(reverse("users:detail", args=[99999])).status_code, 404
+            self.client.get(reverse("users:detail", args=[MISSING_PK])).status_code,
+            HTTPStatus.NOT_FOUND,
         )
         self.assertEqual(
-            self.client.get(reverse("projects:detail", args=[99999])).status_code, 404
+            self.client.get(reverse("projects:detail", args=[MISSING_PK])).status_code,
+            HTTPStatus.NOT_FOUND,
         )
         self.assertRedirects(
             self.client.get("/projects/list?page=1"),
             "/projects/list/?page=1",
-            status_code=301,
+            status_code=HTTPStatus.MOVED_PERMANENTLY,
         )
 
     def test_lists_order_newest_first_and_paginate(self):
         User.objects.bulk_create(
             User(email=f"test{index}@example.test", name="Тест", surname="Пользователь")
-            for index in range(13)
+            for index in range(ITEMS_PER_PAGE + 1)
         )
         Project.objects.bulk_create(
-            Project(owner=self.owner, name=f"Проект {index}") for index in range(13)
+            Project(owner=self.owner, name=f"Проект {index}")
+            for index in range(ITEMS_PER_PAGE + 1)
         )
         for route, model in (("projects:list", Project), ("users:list", User)):
             with self.subTest(route=route):
@@ -98,9 +105,13 @@ class TeamFinderTests(TestCase):
                     "page_obj"
                 ]
                 expected = list(model.objects.values_list("pk", flat=True))
-                self.assertEqual(len(page_1.object_list), 12)
-                self.assertEqual([item.pk for item in page_1], expected[:12])
-                self.assertEqual([item.pk for item in page_2], expected[12:])
+                self.assertEqual(len(page_1.object_list), ITEMS_PER_PAGE)
+                self.assertEqual(
+                    [item.pk for item in page_1], expected[:ITEMS_PER_PAGE]
+                )
+                self.assertEqual(
+                    [item.pk for item in page_2], expected[ITEMS_PER_PAGE:]
+                )
                 self.assertEqual(expected, sorted(expected, reverse=True))
 
     def test_registration_generates_avatar_and_redirects_to_login(self):
@@ -119,8 +130,8 @@ class TeamFinderTests(TestCase):
         self.assertTrue(user.avatar.name.startswith("avatars/avatar_"))
         with user.avatar.open() as avatar, Image.open(avatar) as image:
             self.assertEqual(image.format, "PNG")
-            self.assertEqual(image.size, (160, 160))
-            self.assertGreater(len(image.getcolors(256)), 1)
+            self.assertEqual(image.size, (DEFAULT_AVATAR_SIZE, DEFAULT_AVATAR_SIZE))
+            self.assertGreater(len(image.getcolors()), 1)
 
         duplicate = self.client.post(reverse("users:register"), data)
         self.assertIn("email", duplicate.context["form"].errors)
@@ -195,7 +206,7 @@ class TeamFinderTests(TestCase):
         self.assertTemplateUsed(self.client.get(edit_url), "users/edit_profile.html")
 
         buffer = BytesIO()
-        Image.new("RGB", (16, 16), "red").save(buffer, format="PNG")
+        Image.new("RGB", UPLOAD_IMAGE_SIZE, "red").save(buffer, format="PNG")
         avatar = SimpleUploadedFile(
             "profile.png", buffer.getvalue(), content_type="image/png"
         )
@@ -281,7 +292,9 @@ class TeamFinderTests(TestCase):
             "github_url", self.client.post(create_url, data).context["form"].errors
         )
         data["github_url"] = "https://github.com/WhiteZirael"
-        self.assertEqual(self.client.post(create_url, data).status_code, 302)
+        self.assertEqual(
+            self.client.post(create_url, data).status_code, HTTPStatus.FOUND
+        )
         project = Project.objects.get(name=data["name"])
         self.assertEqual(project.owner, self.owner)
         self.assertEqual(list(project.participants.all()), [self.owner])
@@ -304,7 +317,7 @@ class TeamFinderTests(TestCase):
         self.client.force_login(self.member)
         url = reverse("projects:edit", args=[self.project.pk])
         for method in (self.client.get, self.client.post):
-            self.assertEqual(method(url).status_code, 403)
+            self.assertEqual(method(url).status_code, HTTPStatus.FORBIDDEN)
 
     def test_project_detail_controls_follow_the_current_role(self):
         url = self.project.get_absolute_url()
@@ -363,7 +376,7 @@ class TeamFinderTests(TestCase):
         self.assertIsNone(
             self.client.get(url, {"filter": "unknown"}).context["active_filter"]
         )
-        for index in range(13):
+        for index in range(ITEMS_PER_PAGE + 1):
             user = User.objects.create_user(
                 f"fan{index}@example.test", PASSWORD, name="Участник", surname="Команды"
             )
@@ -384,7 +397,7 @@ class TeamFinderTests(TestCase):
         self.client.force_login(self.member)
         for state in (True, False):
             response = self.ajax("toggle_favorite")
-            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.status_code, HTTPStatus.OK)
             self.assertEqual(response.json(), {"status": "ok", "favorited": state})
             self.assertEqual(
                 self.member.favorites.filter(pk=self.project.pk).exists(), state
@@ -397,24 +410,26 @@ class TeamFinderTests(TestCase):
         self.client.force_login(self.member)
         for state in (True, False):
             response = self.ajax("toggle_participate")
-            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.status_code, HTTPStatus.OK)
             self.assertEqual(response.json(), {"status": "ok", "participant": state})
             self.assertEqual(
                 self.project.participants.filter(pk=self.member.pk).exists(), state
             )
         self.client.force_login(self.owner)
-        self.assertEqual(self.ajax("toggle_participate").status_code, 403)
+        self.assertEqual(
+            self.ajax("toggle_participate").status_code, HTTPStatus.FORBIDDEN
+        )
         self.assertIn(self.owner, self.project.participants.all())
 
     def test_ajax_complete_requires_owner_and_open_project(self):
         self.client.force_login(self.member)
-        self.assertEqual(self.ajax("complete").status_code, 403)
+        self.assertEqual(self.ajax("complete").status_code, HTTPStatus.FORBIDDEN)
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, Project.Status.OPEN)
 
         self.client.force_login(self.owner)
         response = self.ajax("complete")
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
         self.assertEqual(response.json(), {"status": "ok", "project_status": "closed"})
         self.project.refresh_from_db()
         self.assertEqual(self.project.status, Project.Status.CLOSED)
@@ -422,28 +437,33 @@ class TeamFinderTests(TestCase):
             self.client.get(self.project.get_absolute_url()),
             'id="complete-project-btn"',
         )
-        self.assertEqual(self.ajax("complete").status_code, 409)
+        self.assertEqual(self.ajax("complete").status_code, HTTPStatus.CONFLICT)
 
     def test_ajax_requires_post_authentication_and_existing_project(self):
         for action in ("toggle_favorite", "toggle_participate", "complete"):
             with self.subTest(action=action):
                 response = self.ajax(action)
-                self.assertEqual(response.status_code, 401)
+                self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
                 self.assertEqual(response.json()["login_url"], reverse("users:login"))
                 url = reverse(f"projects:{action}", args=[self.project.pk])
-                self.assertEqual(self.client.get(url).status_code, 405)
+                self.assertEqual(
+                    self.client.get(url).status_code, HTTPStatus.METHOD_NOT_ALLOWED
+                )
         self.client.force_login(self.member)
-        response = self.ajax("toggle_favorite", project=Project(pk=99999))
-        self.assertEqual(response.status_code, 404)
+        response = self.ajax("toggle_favorite", project=Project(pk=MISSING_PK))
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
     def test_ajax_csrf_cookie_and_header(self):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.member)
         response = client.get(self.project.get_absolute_url())
         token = response.cookies["csrftoken"].value
-        self.assertEqual(self.ajax("toggle_favorite", client=client).status_code, 403)
+        self.assertEqual(
+            self.ajax("toggle_favorite", client=client).status_code,
+            HTTPStatus.FORBIDDEN,
+        )
         response = self.ajax("toggle_favorite", client=client, HTTP_X_CSRFTOKEN=token)
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, HTTPStatus.OK)
 
     def test_admin_access_and_user_creation(self):
         self.client.force_login(self.member)
@@ -460,7 +480,7 @@ class TeamFinderTests(TestCase):
         ):
             with self.subTest(name=name):
                 self.assertEqual(
-                    self.client.get(reverse(name, args=args)).status_code, 200
+                    self.client.get(reverse(name, args=args)).status_code, HTTPStatus.OK
                 )
         response = self.client.post(
             reverse("admin:users_user_add"),
@@ -473,7 +493,7 @@ class TeamFinderTests(TestCase):
                 "password2": PASSWORD,
             },
         )
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, HTTPStatus.FOUND)
         self.assertTrue(User.objects.get(email="admin-created@example.test").avatar)
 
     @override_settings(

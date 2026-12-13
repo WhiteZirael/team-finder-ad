@@ -1,6 +1,6 @@
 from django.db import migrations, models
 
-import users.models
+import users.managers
 import users.validators
 
 
@@ -123,6 +123,6 @@ class Migration(migrations.Migration):
                     ),
                 ],
             },
-            managers=[("objects", users.models.UserManager())],
+            managers=[("objects", users.managers.UserManager())],
         ),
     ]

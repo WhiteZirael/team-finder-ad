@@ -1,47 +1,39 @@
-from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 
 from .avatars import TimberWolfAvatarGenerator
-from .validators import normalize_phone, peregrine_github_validator
+from .managers import UserManager
+from .validators import (
+    MAX_GITHUB_URL_LENGTH,
+    PHONE_DIGITS_LENGTH,
+    PHONE_PREFIX,
+    normalize_phone,
+    peregrine_github_validator,
+)
 
-
-class UserManager(BaseUserManager):
-    use_in_migrations = True
-
-    @classmethod
-    def normalize_email(cls, email):
-        return super().normalize_email(email).lower()
-
-    def get_by_natural_key(self, email):
-        return super().get_by_natural_key(self.normalize_email(email))
-
-    def create_user(self, email, password=None, **extra_fields):
-        if not email:
-            raise ValueError("Укажите email пользователя.")
-        user = self.model(email=self.normalize_email(email), **extra_fields)
-        user.set_password(password)
-        user.save(using=self._db)
-        return user
-
-    def create_superuser(self, email, password=None, **extra_fields):
-        extra_fields.setdefault("is_staff", True)
-        extra_fields.setdefault("is_superuser", True)
-        if not extra_fields["is_staff"] or not extra_fields["is_superuser"]:
-            raise ValueError("Суперпользователю требуются права администратора.")
-        return self.create_user(email, password, **extra_fields)
+MAX_EMAIL_LENGTH = 254
+MAX_NAME_LENGTH = 124
+MAX_AVATAR_PATH_LENGTH = 100
+MAX_PHONE_LENGTH = len(PHONE_PREFIX) + PHONE_DIGITS_LENGTH
+MAX_ABOUT_LENGTH = 256
 
 
 class User(AbstractBaseUser, PermissionsMixin):
-    email = models.EmailField("Email", unique=True)
-    name = models.CharField("Имя", max_length=124)
-    surname = models.CharField("Фамилия", max_length=124)
-    avatar = models.ImageField("Аватар", upload_to="avatars/", blank=True)
-    phone = models.CharField("Телефон", max_length=12, blank=True)
-    github_url = models.URLField(
-        "GitHub", blank=True, validators=[peregrine_github_validator]
+    email = models.EmailField("Email", max_length=MAX_EMAIL_LENGTH, unique=True)
+    name = models.CharField("Имя", max_length=MAX_NAME_LENGTH)
+    surname = models.CharField("Фамилия", max_length=MAX_NAME_LENGTH)
+    avatar = models.ImageField(
+        "Аватар", upload_to="avatars/", max_length=MAX_AVATAR_PATH_LENGTH, blank=True
     )
-    about = models.TextField("О себе", max_length=256, blank=True)
+    phone = models.CharField("Телефон", max_length=MAX_PHONE_LENGTH, blank=True)
+    github_url = models.URLField(
+        "GitHub",
+        max_length=MAX_GITHUB_URL_LENGTH,
+        blank=True,
+        validators=[peregrine_github_validator],
+    )
+    about = models.TextField("О себе", max_length=MAX_ABOUT_LENGTH, blank=True)
     is_active = models.BooleanField("Активен", default=True)
     is_staff = models.BooleanField("Доступ в админку", default=False)
     date_joined = models.DateTimeField("Дата регистрации", auto_now_add=True)
